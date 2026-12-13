@@ -29,6 +29,15 @@
       <button type="submit">Send me a sign-in link</button>
       <p id="signin-msg" class="muted" aria-live="polite"></p>
     </form>
+    <form id="pw-form" class="card">
+      <p class="muted small">Test build only: sign in with a password the owner set in Supabase (used while sign-in emails are limited to 2 an hour).</p>
+      <label for="pw-email">Email</label>
+      <input id="pw-email" type="email" autocomplete="username" required>
+      <label for="pw-pass">Password</label>
+      <input id="pw-pass" type="password" autocomplete="current-password" required style="width:100%;padding:.65rem .75rem;border:1px solid #d9dee7;border-radius:8px;font:inherit">
+      <button type="submit">Sign in with password</button>
+      <p id="pw-msg" class="muted" aria-live="polite"></p>
+    </form>
   </section>
 
   <!-- Signed in -->
@@ -91,5 +100,6 @@
 
 <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 <script type="module" src="app.js"></script>
+<script type="module" src="pw.js"></script>
 </body>
 </html>
