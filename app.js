@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL } from "./config.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PRICES } from "./config.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (id) => document.getElementById(id);
@@ -13,6 +13,7 @@ const LABELS = {
   town_only_address: "Town only (not full address)", full_address: "Full home address",
   graduation_years_hidden: "Hide graduation years",
 };
+let currentUser = null;
 const label = (k) => LABELS[k] || k.replace(/_/g, " ");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -23,7 +24,7 @@ async function show(session) {
   $("home").hidden = !signedIn;
   $("signout").hidden = !signedIn;
   $("who").textContent = signedIn ? session.user.email : "";
-  if (signedIn) await loadCountries();
+  if (signedIn) { currentUser = session.user; await loadCountries(); renderBuy(); await loadPurchases(); }
 }
 
 async function loadCountries() {
@@ -136,3 +137,73 @@ $("signout").addEventListener("click", async () => { await sb.auth.signOut(); })
 sb.auth.onAuthStateChange((_event, session) => { show(session); });
 const { data: { session } } = await sb.auth.getSession();
 show(session);
+
+// ---------- Stage 4: test payment (Paddle sandbox) ----------
+let paddleReady = false;
+function initPaddle() {
+  if (paddleReady || !window.Paddle) return;
+  window.Paddle.Environment.set(PADDLE_ENV);
+  window.Paddle.Initialize({
+    token: PADDLE_CLIENT_TOKEN,
+    checkout: { settings: { displayMode: "overlay", theme: "light", locale: "en" } },
+    eventCallback: (ev) => {
+      if (ev.name === "checkout.completed") {
+        $("buy-msg").textContent = "Payment received by Paddle. Unlocking your purchase…";
+        waitForPurchase(ev.data?.transaction_id);
+      }
+    },
+  });
+  paddleReady = true;
+}
+
+function renderBuy() {
+  const g = $("buy-grid"); g.innerHTML = "";
+  for (const [key, p] of Object.entries(PRICES)) {
+    const card = document.createElement("div");
+    card.className = "country";
+    card.innerHTML = `<strong>${esc(p.name)}</strong><span>${esc(p.price)}, paid once</span><span class="small">${esc(p.what)}</span>`;
+    const b = document.createElement("button");
+    b.className = "primary"; b.textContent = `Buy (test) — ${p.price}`;
+    b.addEventListener("click", () => openCheckout(key));
+    card.appendChild(b); g.appendChild(card);
+  }
+}
+
+function openCheckout(key) {
+  initPaddle();
+  if (!window.Paddle) { $("buy-msg").textContent = "The payment window could not load. Please refresh the page."; return; }
+  $("buy-msg").textContent = "";
+  window.Paddle.Checkout.open({
+    items: [{ priceId: PRICES[key].id, quantity: 1 }],
+    customer: { email: currentUser.email },
+    customData: { user_id: currentUser.id },
+  });
+}
+
+async function waitForPurchase(txnId) {
+  for (let i = 0; i < 20; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const { data } = await sb.from("purchases").select("paddle_txn_id").eq("paddle_txn_id", txnId);
+    if (data && data.length) {
+      $("buy-msg").textContent = "Unlocked. You can see it under Your purchases.";
+      await loadPurchases(); return;
+    }
+  }
+  $("buy-msg").textContent = "Paddle took the payment, but we have not received its confirmation yet. Refresh in a minute; if it still does not show, contact support.";
+}
+
+async function loadPurchases() {
+  const box = $("purchases");
+  const { data, error } = await sb.from("purchases").select("*").order("bought_at", { ascending: false });
+  if (error) { box.textContent = "Could not load purchases: " + error.message; return; }
+  if (!data.length) { box.innerHTML = `<p class="muted">Nothing bought yet.</p>`; return; }
+  const fmt = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
+  box.innerHTML = `<ul>${data.map((p) => {
+    const name = p.product === "pass" ? "Job Search Pass" : "Application Pack";
+    const until = p.product === "pass" ? `pass ends ${fmt(p.pass_ends_at)}` : `edits until ${fmt(p.edits_until)}`;
+    const used = `${p.sets_used_total} of ${p.sets_total_limit} set${p.sets_total_limit > 1 ? "s" : ""} used`;
+    const state = p.status === "active" ? `<strong>Active</strong> · ${until} · ${used}`
+      : p.status === "refunded" ? `<strong>Refunded</strong> · access ended` : `<strong>Ended</strong>`;
+    return `<li>${name} — bought ${fmt(p.bought_at)} · ${state}${p.environment === "sandbox" ? " · test" : ""}</li>`;
+  }).join("")}</ul>`;
+}

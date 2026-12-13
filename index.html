@@ -37,6 +37,18 @@
     <p class="lead">Pick the country. We follow its usual customs on length, personal details, photo and order.</p>
     <div id="countries" class="grid" aria-live="polite">Loading countries…</div>
     <div id="country-detail" class="card" hidden></div>
+
+    <div class="card" id="buy-card">
+      <h2>Products</h2>
+      <p class="muted small">Test mode: use Paddle's test card 4242 4242 4242 4242, any future expiry date, CVC 100. No real money moves.</p>
+      <div class="grid" id="buy-grid"></div>
+      <p id="buy-msg" class="small" aria-live="polite"></p>
+    </div>
+
+    <div class="card">
+      <h2>Your purchases</h2>
+      <div id="purchases" aria-live="polite">Loading…</div>
+    </div>
   </section>
 </main>
 
@@ -44,6 +56,7 @@
   ApplyAcross is a product of Opals Group Holdings LLC, Wyoming, United States. Test build — not for customers. Country guidance describes common practice, not law, and is not legal advice.
 </footer>
 
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
 <script type="module" src="app.js"></script>
 </body>
 </html>
