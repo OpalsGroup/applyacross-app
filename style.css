@@ -32,3 +32,18 @@ ol { margin:.25rem 0 0 1.3rem; padding:0; } ol li { margin-bottom:.5rem; }
 hr { border:0; border-top:1px solid var(--line); margin:1.25rem 0; }
 textarea { font-family: ui-monospace, Consolas, monospace; font-size:.9rem; }
 button:disabled { opacity:.6; cursor:wait; }
+
+label.check { display:flex; gap:.5rem; align-items:center; font-weight:600; margin-top:.75rem; }
+#w-personal h3 { margin-top:1rem; }
+#w-personal input[type=text], #write-form input[type=text], #write-form input[type=email] { margin-bottom:.5rem; }
+.doc { background:#fff; border:1px solid var(--line); border-radius:8px; padding:1rem 1.25rem; margin-top:.75rem; font-family: Calibri, Carlito, Arial, sans-serif; }
+.doc h3 { margin:1rem 0 .25rem; font-size:1.05rem; }
+.docname { font-size:1.3rem; font-weight:700; margin:0; }
+.line { display:flex; gap:.5rem; align-items:baseline; }
+.line.role .edit { font-weight:700; }
+.line.bullet .edit::before { content:"\2022  "; }
+.edit { flex:1; padding:1px 3px; border-radius:4px; }
+.edit:hover, .edit:focus { background:#f2f6ff; outline:1px dashed #9db3e0; }
+.del { font-size:.8rem; color:var(--muted) !important; }
+ul.removed li { margin-bottom:.5rem; }
+#r-downloads .primary { margin-right:.5rem; }

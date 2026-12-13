@@ -49,6 +49,39 @@
       <h2>Your purchases</h2>
       <div id="purchases" aria-live="polite">Loading…</div>
     </div>
+
+    <!-- Stage 5: write the CV and cover letter -->
+    <div class="card" id="write-card" hidden>
+      <h2>Write a CV and cover letter</h2>
+      <p class="muted small">Tell us about your work in your own words, or paste your old CV. Every line we write must come from what you type here. Anything we cannot trace back to your words is taken out and shown to you.</p>
+      <form id="write-form">
+        <label for="w-country">Country</label>
+        <select id="w-country" required></select>
+        <div class="cols">
+          <div><label for="w-name">Full name</label><input id="w-name" type="text" required maxlength="100"></div>
+          <div><label for="w-town">Town or city</label><input id="w-town" type="text" maxlength="100"></div>
+          <div><label for="w-email">Email for employers</label><input id="w-email" type="email" maxlength="120"></div>
+          <div><label for="w-phone">Phone (optional)</label><input id="w-phone" type="text" maxlength="40"></div>
+          <div><label for="w-title">Job you are applying for</label><input id="w-title" type="text" maxlength="120" required></div>
+          <div><label for="w-employer">Employer (optional)</label><input id="w-employer" type="text" maxlength="120"></div>
+        </div>
+        <div id="w-personal"></div>
+        <label for="w-history">Your work history, education, skills and languages</label>
+        <textarea id="w-history" rows="12" required placeholder="Jobs (title, employer, town, dates) and what you did in each; education; skills; languages. Or paste your old CV."></textarea>
+        <label for="w-advert">The job advert (optional, helps us choose what to put first)</label>
+        <textarea id="w-advert" rows="6" placeholder="Paste the job advert. We never copy skills or duties from it into your CV."></textarea>
+        <p class="small"><button type="button" id="w-sample" class="link">Fill in an invented test person (for testing)</button></p>
+        <button type="submit" class="primary" id="w-go">Write my CV and cover letter</button>
+        <p id="w-msg" class="small" aria-live="polite"></p>
+      </form>
+    </div>
+
+    <div class="card" id="review" hidden></div>
+
+    <div class="card" id="apps-card" hidden>
+      <h2>Your applications</h2>
+      <div id="apps" aria-live="polite"></div>
+    </div>
   </section>
 </main>
 
