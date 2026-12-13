@@ -414,6 +414,7 @@ async function loadApps() {
 }
 
 window.__refreshPurchases = loadPurchases;
+window.__refreshApps = async () => { await loadApps(); };
 
 // TEST BUILD ONLY: lets the builder check the review screen and the four files
 // without a signed-in session. Remove before go-live (listed in the go-live checks).
