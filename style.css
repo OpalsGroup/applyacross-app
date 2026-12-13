@@ -28,3 +28,7 @@ ul { margin:.25rem 0 0 1.1rem; padding:0; }
 .muted { color:var(--muted); } .small { font-size:.85rem; }
 .foot { max-width:860px; margin:0 auto; padding:1.5rem 1.25rem 3rem; font-size:.85rem; }
 :focus-visible { outline:3px solid #ffbf47; outline-offset:2px; }
+ol { margin:.25rem 0 0 1.3rem; padding:0; } ol li { margin-bottom:.5rem; }
+hr { border:0; border-top:1px solid var(--line); margin:1.25rem 0; }
+textarea { font-family: ui-monospace, Consolas, monospace; font-size:.9rem; }
+button:disabled { opacity:.6; cursor:wait; }
