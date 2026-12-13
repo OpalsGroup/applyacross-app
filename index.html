@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>ApplyAcross — TEST build</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="test-banner" role="status">TEST ONLY — Paddle sandbox, no real payments. Use invented people only, never a real CV.</div>
+
+<header class="top">
+  <a class="brand" href="./">ApplyAcross</a>
+  <nav id="nav">
+    <span id="who" class="muted"></span>
+    <button id="signout" class="link" hidden>Sign out</button>
+  </nav>
+</header>
+
+<main>
+  <!-- Signed out -->
+  <section id="signin" hidden>
+    <h1>Apply for a job in another country, the way that country expects.</h1>
+    <p class="lead">A CV or resume and a cover letter that follow the customs of the country you apply to. Every line comes from what you tell us.</p>
+    <form id="signin-form" class="card">
+      <label for="email">Your email</label>
+      <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <button type="submit">Send me a sign-in link</button>
+      <p id="signin-msg" class="muted" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- Signed in -->
+  <section id="home" hidden>
+    <h1>Where are you applying?</h1>
+    <p class="lead">Pick the country. We follow its usual customs on length, personal details, photo and order.</p>
+    <div id="countries" class="grid" aria-live="polite">Loading countries…</div>
+    <div id="country-detail" class="card" hidden></div>
+  </section>
+</main>
+
+<footer class="foot muted">
+  ApplyAcross is a product of Opals Group Holdings LLC, Wyoming, United States. Test build — not for customers. Country guidance describes common practice, not law, and is not legal advice.
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
