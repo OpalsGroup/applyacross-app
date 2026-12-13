@@ -4,7 +4,7 @@
 // Supabase's secret store.
 export const SUPABASE_URL = "https://anyaspeogoyuatqognyu.supabase.co";
 export const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1z2wRPfcOhbIUGHnFZxXyg_ShK84zEv";
-export const SITE_URL = "https://opalsgroup.github.io/applyacross-app/";
+export const SITE_URL = "https://app.applyacross.com/";
 export const ENVIRONMENT = "sandbox";
 
 // Paddle SANDBOX (test mode). The client-side token is designed to be public
