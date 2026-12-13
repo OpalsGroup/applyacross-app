@@ -6,7 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 const LABELS = {
   nationality: "Nationality", visa_status: "Visa status", iqama_status: "Residence (Iqama) status",
-  photo: "Photo space", date_of_birth: "Date of birth", marital_status: "Marital status",
+  photo: "Photo space", date_of_birth: "Date of birth", place_of_birth: "Place of birth", marital_status: "Marital status",
   notice_period: "Notice period", driving_licence: "Driving licence",
   professional_registration: "Saudi professional registration",
   right_to_work_line: "Right-to-work line", skills_based_layout: "Skills-based layout",
@@ -216,7 +216,8 @@ async function loadPurchases() {
 // ---------- Stage 5: questions, review, "true and mine", Word and PDF ----------
 const VALUE_FIELDS = { nationality: "Nationality", visa_status: "Visa status", iqama_status: "Iqama status",
   date_of_birth: "Date of birth", marital_status: "Marital status", notice_period: "Notice period",
-  driving_licence: "Driving licence", right_to_work_line: "Right to work (one short line)", full_address: "Full address" };
+  driving_licence: "Driving licence", right_to_work_line: "Right to work (one short line)", full_address: "Full address",
+  place_of_birth: "Place of birth" };
 let review = null;      // { appId, cv, letter, removed, notes, confirmed, rewrites_left, lastBody }
 let writerReady = false;
 
