@@ -199,6 +199,7 @@ async function loadPurchases() {
   const { data, error } = await sb.from("purchases").select("*").order("bought_at", { ascending: false });
   if (error) { box.textContent = "Could not load purchases: " + error.message; return; }
   setupWriter(data);
+  window.__onPurchases?.(data, sb);
   if (!data.length) { box.innerHTML = `<p class="muted">Nothing bought yet.</p>`; return; }
   const fmt = (d) => d ? new Date(d).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" }) : "";
   box.innerHTML = `<ul>${data.map((p) => {
@@ -334,7 +335,8 @@ function renderReview() {
       <button type="button" class="primary" data-dl="letter-pdf">Cover letter (PDF)</button>
     </div>
     <p class="small">${r.rewrites_left > 0 ? `<button type="button" class="link" id="r-again">Write it again</button> (${r.rewrites_left} left for this application)` : ""}</p>
-    <p id="r-msg" class="small" aria-live="polite"></p>`;
+    <p id="r-msg" class="small" aria-live="polite"></p>
+    <div id="extras"></div>`;
   box.querySelectorAll("[data-s][contenteditable]").forEach((el) => el.addEventListener("input", () => {
     review.cv.sections[el.dataset.s].lines[el.dataset.l].text = el.textContent.trim(); unconfirm();
   }));
@@ -348,6 +350,7 @@ function renderReview() {
   $("r-confirm").addEventListener("click", confirmDoc);
   box.querySelectorAll("[data-dl]").forEach((b) => b.addEventListener("click", () => download(b.dataset.dl)));
   if ($("r-again")) $("r-again").addEventListener("click", () => generate(true));
+  window.__onReview?.(review, callWrite);
   box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -409,6 +412,8 @@ async function loadApps() {
     renderReview();
   }));
 }
+
+window.__refreshPurchases = loadPurchases;
 
 // TEST BUILD ONLY: lets the builder check the review screen and the four files
 // without a signed-in session. Remove before go-live (listed in the go-live checks).
