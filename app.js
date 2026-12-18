@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL, PADDLE_ENV, PADDLE_CLIENT_TOKEN, PRICES } from "./config.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL, PRICES } from "./config.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (id) => document.getElementById(id);
@@ -140,24 +140,7 @@ sb.auth.onAuthStateChange((_event, session) => { show(session); });
 const { data: { session } } = await sb.auth.getSession();
 show(session);
 
-// ---------- Stage 4: test payment (Paddle sandbox) ----------
-let paddleReady = false;
-function initPaddle() {
-  if (paddleReady || !window.Paddle) return;
-  window.Paddle.Environment.set(PADDLE_ENV);
-  window.Paddle.Initialize({
-    token: PADDLE_CLIENT_TOKEN,
-    checkout: { settings: { displayMode: "overlay", theme: "light", locale: "en" } },
-    eventCallback: (ev) => {
-      if (ev.name === "checkout.completed") {
-        $("buy-msg").textContent = "Payment received by Paddle. Unlocking your purchase…";
-        waitForPurchase(ev.data?.transaction_id);
-      }
-    },
-  });
-  paddleReady = true;
-}
-
+// ---------- Stage 4: payment (Stripe Checkout, test mode until go-live) ----------
 function renderBuy() {
   const g = $("buy-grid"); g.innerHTML = "";
   for (const [key, p] of Object.entries(PRICES)) {
@@ -166,33 +149,47 @@ function renderBuy() {
     card.innerHTML = `<strong>${esc(p.name)}</strong><span>${esc(p.price)}, paid once</span><span class="small">${esc(p.what)}</span>`;
     const b = document.createElement("button");
     b.className = "primary"; b.textContent = `Buy (test) — ${p.price}`;
-    b.addEventListener("click", () => openCheckout(key));
+    b.addEventListener("click", () => openCheckout(key, b));
     card.appendChild(b); g.appendChild(card);
   }
 }
 
-function openCheckout(key) {
-  initPaddle();
-  if (!window.Paddle) { $("buy-msg").textContent = "The payment window could not load. Please refresh the page."; return; }
-  $("buy-msg").textContent = "";
-  window.Paddle.Checkout.open({
-    items: [{ priceId: PRICES[key].id, quantity: 1 }],
-    customer: { email: currentUser.email },
-    customData: { user_id: currentUser.id },
-  });
+async function openCheckout(key, btn) {
+  $("buy-msg").textContent = "Opening the secure payment page…";
+  if (btn) btn.disabled = true;
+  try {
+    const { data: { session: s } } = await sb.auth.getSession();
+    const r = await fetch(SUPABASE_URL + "/functions/v1/create-checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.access_token, apikey: SUPABASE_PUBLISHABLE_KEY },
+      body: JSON.stringify({ product: key }),
+    });
+    const j = await r.json();
+    if (!r.ok || !j.url) throw new Error(j.error || "Could not start the payment.");
+    window.location.href = j.url;
+  } catch (e) {
+    $("buy-msg").textContent = String(e.message || e);
+    if (btn) btn.disabled = false;
+  }
 }
 
-async function waitForPurchase(txnId) {
+async function waitForPurchase(ref) {
+  $("buy-msg").textContent = "Payment received. Unlocking your purchase…";
   for (let i = 0; i < 20; i++) {
     await new Promise((r) => setTimeout(r, 2000));
-    const { data } = await sb.from("purchases").select("paddle_txn_id").eq("paddle_txn_id", txnId);
+    const { data } = await sb.from("purchases").select("payment_ref").eq("payment_ref", ref);
     if (data && data.length) {
       $("buy-msg").textContent = "Unlocked. You can see it under Your purchases.";
       await loadPurchases(); return;
     }
   }
-  $("buy-msg").textContent = "Paddle took the payment, but we have not received its confirmation yet. Refresh in a minute; if it still does not show, contact support.";
+  $("buy-msg").textContent = "The payment went through, but we have not received its confirmation yet. Refresh in a minute; if it still does not show, contact support.";
 }
+
+// Back from Stripe: ?paid=<session id>
+const paidRef = new URLSearchParams(location.search).get("paid");
+if (paidRef && session) { history.replaceState(null, "", location.pathname); waitForPurchase(paidRef); }
+if (new URLSearchParams(location.search).get("canceled")) history.replaceState(null, "", location.pathname);
 
 async function loadPurchases() {
   const box = $("purchases");
@@ -208,7 +205,7 @@ async function loadPurchases() {
     const used = `${p.sets_used_total} of ${p.sets_total_limit} set${p.sets_total_limit > 1 ? "s" : ""} used`;
     const state = p.status === "active" ? `<strong>Active</strong> · ${until} · ${used}`
       : p.status === "refunded" ? `<strong>Refunded</strong> · access ended` : `<strong>Ended</strong>`;
-    return `<li>${name} — bought ${fmt(p.bought_at)} · ${state}${p.environment === "sandbox" ? " · test" : ""}</li>`;
+    return `<li>${name} — bought ${fmt(p.bought_at)} · ${state}${p.environment !== "live" ? " · test" : ""}</li>`;
   }).join("")}</ul>`;
 }
 
