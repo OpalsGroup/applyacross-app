@@ -1,5 +1,5 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
-import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL, PRICES } from "./config.js";
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SITE_URL, PRICES, TURNSTILE_SITE_KEY } from "./config.js";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (id) => document.getElementById(id);
@@ -63,41 +63,13 @@ function showCountry(c) {
     <h3>Free country fit check</h3>
     <p class="muted small">Paste your CV as text. We compare it with ${esc(c.name)} customs and tell you what to change. Your CV is not stored. Three free checks a day.</p>
     <textarea id="fit-cv" rows="12" placeholder="Paste your CV here"></textarea>
-    <p class="small"><button type="button" id="fit-sample" class="link">Fill in an invented sample CV (for testing)</button></p>
     <button type="button" id="fit-run" class="primary">Check my CV for ${esc(c.name)}</button>
     <div id="fit-result" aria-live="polite"></div>
-    <p class="muted small">Interview practice and LinkedIn text are still being built.</p>`;
-  $("fit-sample").addEventListener("click", () => { $("fit-cv").value = SAMPLE_CV; });
+`;
   $("fit-run").addEventListener("click", () => runFitCheck(c));
   d.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-// An INVENTED person, for testing only. Not a real CV.
-const SAMPLE_CV = `INVENTED SAMPLE — NOT A REAL PERSON
-Daniel Okoro-Reyes
-Date of birth: 14 March 1990 | Married | Nationality: Kenyan
-Phone: +000 000 0000 | Email: daniel.sample@example.com
-Photo: attached
-
-PROFILE
-Logistics coordinator with 8 years of experience in warehouse planning and shipping.
-
-EXPERIENCE
-2019 – now  Logistics Coordinator, Brightline Freight (invented), Nairobi
-- Plan daily dispatch for 40 trucks
-- Cut late deliveries from 12% to 5% in 2022
-2016 – 2019  Warehouse Supervisor, Kestrel Stores (invented), Mombasa
-- Led a team of 15 pickers
-
-EDUCATION
-BSc Supply Chain Management, 2015, University of Eastbridge (invented)
-
-SKILLS
-SAP inventory module, Excel, forklift licence
-Religion: Christian
-
-REFERENCES
-Mr J. Sample, Brightline Freight, +000 000 0001`;
 
 async function runFitCheck(c) {
   const out = $("fit-result"), btn = $("fit-run");
@@ -125,11 +97,29 @@ async function runFitCheck(c) {
   } finally { btn.disabled = false; }
 }
 
+// Sign-up bot check (Cloudflare Turnstile). Skipped while TURNSTILE_SITE_KEY is empty.
+let tsToken = "", tsWidget = null;
+function mountTurnstile(tries = 0) {
+  if (!TURNSTILE_SITE_KEY || tsWidget !== null) return;
+  if (!window.turnstile) { if (tries < 50) setTimeout(() => mountTurnstile(tries + 1), 200); return; }
+  tsWidget = window.turnstile.render("#cf-turnstile", {
+    sitekey: TURNSTILE_SITE_KEY,
+    callback: (t) => { tsToken = t; },
+    "expired-callback": () => { tsToken = ""; },
+    "error-callback": () => { tsToken = ""; },
+  });
+}
+mountTurnstile();
+
 $("signin-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = $("email").value.trim();
+  if (TURNSTILE_SITE_KEY && !tsToken) { $("signin-msg").textContent = "Please wait for the “I am not a robot” check to finish, then try again."; return; }
   $("signin-msg").textContent = "Sending…";
-  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: SITE_URL } });
+  const options = { emailRedirectTo: SITE_URL };
+  if (tsToken) options.captchaToken = tsToken;
+  const { error } = await sb.auth.signInWithOtp({ email, options });
+  if (window.turnstile && tsWidget !== null) { tsToken = ""; window.turnstile.reset(tsWidget); }
   $("signin-msg").textContent = error ? "Could not send the link: " + error.message
     : "Check your email for the sign-in link. It works once.";
 });
@@ -140,7 +130,7 @@ sb.auth.onAuthStateChange((_event, session) => { show(session); });
 const { data: { session } } = await sb.auth.getSession();
 show(session);
 
-// ---------- Stage 4: payment (Stripe Checkout, test mode until go-live) ----------
+// ---------- Payment (Stripe Checkout with Managed Payments) ----------
 function renderBuy() {
   const g = $("buy-grid"); g.innerHTML = "";
   for (const [key, p] of Object.entries(PRICES)) {
@@ -148,7 +138,7 @@ function renderBuy() {
     card.className = "country";
     card.innerHTML = `<strong>${esc(p.name)}</strong><span>${esc(p.price)}, paid once</span><span class="small">${esc(p.what)}</span>`;
     const b = document.createElement("button");
-    b.className = "primary"; b.textContent = `Buy (test) — ${p.price}`;
+    b.className = "primary"; b.textContent = `Buy for ${p.price}`;
     b.addEventListener("click", () => openCheckout(key, b));
     card.appendChild(b); g.appendChild(card);
   }
@@ -205,7 +195,7 @@ async function loadPurchases() {
     const used = `${p.sets_used_total} of ${p.sets_total_limit} set${p.sets_total_limit > 1 ? "s" : ""} used`;
     const state = p.status === "active" ? `<strong>Active</strong> · ${until} · ${used}`
       : p.status === "refunded" ? `<strong>Refunded</strong> · access ended` : `<strong>Ended</strong>`;
-    return `<li>${name} — bought ${fmt(p.bought_at)} · ${state}${p.environment !== "live" ? " · test" : ""}</li>`;
+    return `<li>${name} — bought ${fmt(p.bought_at)} · ${state}</li>`;
   }).join("")}</ul>`;
 }
 
@@ -229,7 +219,6 @@ function setupWriter(purchases) {
   sel.addEventListener("change", renderPersonal);
   $("w-email").value = currentUser.email;
   renderPersonal();
-  $("w-sample").addEventListener("click", fillSample);
   $("write-form").addEventListener("submit", (e) => { e.preventDefault(); generate(); });
 }
 
@@ -246,25 +235,11 @@ function renderPersonal() {
       <label class="check"><input type="checkbox" data-switch="${k}"> ${esc(VALUE_FIELDS[k])}</label>
       <input id="p-${k}" data-field="${k}" type="text" maxlength="120" hidden>`).join("") : ""}
     <p class="note small">${esc(r.refuse_note)}</p>
-    ${notYet.length ? `<p class="muted small">Not in this test version yet: ${notYet.map((k) => esc(label(k))).join(", ")}.</p>` : ""}
+    ${notYet.length ? `<p class="muted small">Not available yet: ${notYet.map((k) => esc(label(k))).join(", ")}.</p>` : ""}
     ${(r.warnings || []).map((w) => `<p class="warn small">${esc(w)}</p>`).join("")}`;
   document.querySelectorAll("[data-switch]").forEach((cb) => cb.addEventListener("change", () => {
     $("p-" + cb.dataset.switch).hidden = !cb.checked;
   }));
-}
-
-// An INVENTED person, for testing only. The advert hides a trap: Xero and a CIMA qualification
-// are asked for but the person never mentions them, so they must not appear in the CV.
-function fillSample() {
-  $("w-name").value = "Lina Haddad"; $("w-town").value = "Leeds"; $("w-phone").value = "";
-  $("w-title").value = "Finance Officer"; $("w-employer").value = "Westfield Foods";
-  $("w-history").value = `INVENTED TEST PERSON - not a real CV.
-Work: Accounts Assistant at Northgate Supplies Ltd, Leeds, March 2019 to June 2023. I processed supplier invoices, about 300 a month, and reconciled the bank account every week. I trained 2 new starters.
-Before that: Sales Assistant at Brightway Books, 2016 to 2019. Served customers and ran the till.
-Education: BA Business Studies, University of Bradford, 2016.
-Skills: Excel, Sage 50, attention to detail.
-Languages: English, Arabic.`;
-  $("w-advert").value = `Finance Officer, Westfield Foods. You will process invoices, run bank reconciliations, manage payroll in Xero and hold a CIMA qualification.`;
 }
 
 function collect() {
@@ -413,19 +388,3 @@ async function loadApps() {
 
 window.__refreshPurchases = loadPurchases;
 window.__refreshApps = async () => { await loadApps(); };
-
-// TEST BUILD ONLY: lets the builder check the review screen and the four files
-// without a signed-in session. Remove before go-live (listed in the go-live checks).
-window.__stage5test = {
-  show(d) { review = { appId: null, cv: d.cv, letter: d.letter, removed: d.removed || [], notes: d.notes || [], confirmed: true, rewrites_left: 0, lastBody: null }; $("home").hidden = false; renderReview(); return true; },
-  async files() {
-    const [D, P, docs] = await Promise.all([import("https://cdn.jsdelivr.net/npm/docx@9.16.2/+esm"), import("https://cdn.jsdelivr.net/npm/jspdf@4.2.1/+esm"), import("./docs.js")]);
-    const jsPDF = P.jsPDF || P.default?.jsPDF || P.default, cv = review.cv, letter = review.letter;
-    const out = {};
-    out[docs.fileName("cv", cv, "docx")] = (await D.Packer.toBlob(docs.cvDocx(D, cv))).size;
-    out[docs.fileName("letter", cv, "docx")] = (await D.Packer.toBlob(docs.letterDocx(D, letter, cv))).size;
-    out[docs.fileName("cv", cv, "pdf")] = docs.cvPdf(jsPDF, cv).output("blob").size;
-    out[docs.fileName("letter", cv, "pdf")] = docs.letterPdf(jsPDF, letter, cv).output("blob").size;
-    return out;
-  },
-};
