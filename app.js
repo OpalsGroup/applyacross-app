@@ -145,20 +145,20 @@ function renderBuy() {
 }
 
 async function openCheckout(key, btn) {
-  $("buy-msg").textContent = "Opening the secure payment page…";
+  const { data: { session: s } } = await sb.auth.getSession();
+  const msg = s ? $("buy-msg") : $("signin-msg");
+  if (msg) msg.textContent = "Opening the secure payment page…";
   if (btn) btn.disabled = true;
   try {
-    const { data: { session: s } } = await sb.auth.getSession();
-    const r = await fetch(SUPABASE_URL + "/functions/v1/create-checkout", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.access_token, apikey: SUPABASE_PUBLISHABLE_KEY },
-      body: JSON.stringify({ product: key }),
-    });
+    const headers = { "Content-Type": "application/json", apikey: SUPABASE_PUBLISHABLE_KEY };
+    const body = { product: key };
+    if (s) headers.Authorization = "Bearer " + s.access_token; else body.guest = true;
+    const r = await fetch(SUPABASE_URL + "/functions/v1/create-checkout", { method: "POST", headers, body: JSON.stringify(body) });
     const j = await r.json();
     if (!r.ok || !j.url) throw new Error(j.error || "Could not start the payment.");
     window.location.href = j.url;
   } catch (e) {
-    $("buy-msg").textContent = String(e.message || e);
+    if (msg) msg.textContent = String(e.message || e);
     if (btn) btn.disabled = false;
   }
 }
@@ -177,9 +177,20 @@ async function waitForPurchase(ref) {
 }
 
 // Back from Stripe: ?paid=<session id>
-const paidRef = new URLSearchParams(location.search).get("paid");
-if (paidRef && session) { history.replaceState(null, "", location.pathname); waitForPurchase(paidRef); }
-if (new URLSearchParams(location.search).get("canceled")) history.replaceState(null, "", location.pathname);
+const params = new URLSearchParams(location.search);
+const paidRef = params.get("paid");
+if (paidRef) {
+  history.replaceState(null, "", location.pathname);
+  if (session) { waitForPurchase(paidRef); }
+  else {
+    const m = $("signin-msg"); if (m) m.textContent = "Payment received. Your purchase is ready — sign in with the email you just paid with to open it.";
+    const e = $("email"); if (e) e.focus();
+  }
+}
+if (params.get("canceled")) history.replaceState(null, "", location.pathname);
+// Direct buy from the marketing site: app.applyacross.com/?buy=pack|pass
+const buyParam = params.get("buy");
+if (buyParam === "pack" || buyParam === "pass") { history.replaceState(null, "", location.pathname); openCheckout(buyParam, null); }
 
 async function loadPurchases() {
   const box = $("purchases");
