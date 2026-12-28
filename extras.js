@@ -1,4 +1,4 @@
-// ApplyAcross — Stage 6: Job Search Pass extras (TEST build)
+// ApplyAcross — Stage 6: Job Search Pass extras
 // Fair-use counter, interview practice and LinkedIn profile text.
 // Practice only: no visa, immigration or legal advice. We never sign in to LinkedIn.
 const $ = (id) => document.getElementById(id);
