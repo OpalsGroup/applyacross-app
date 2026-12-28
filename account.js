@@ -28,8 +28,8 @@ async function render() {
     const ends = p.pass_ends_at || p.edits_until;
     const state = p.status === "refunded" ? "Refunded" : p.status === "expired" || new Date(ends) < now ? "Ended" : `${daysLeft(ends)} days left (ends ${fmt(ends)})`;
     const inRefundWindow = p.status === "active" && (now - new Date(p.bought_at)) < 14 * 86400000;
-    const subject = encodeURIComponent(`Refund request - ${name} - ${p.paddle_txn_id}`);
-    const body = encodeURIComponent(`Hello,\n\nPlease refund my ${name}, bought on ${fmt(p.bought_at)} (order ${p.paddle_txn_id}).\nAccount email: ${session.user.email}\n\nThank you.`);
+    const subject = encodeURIComponent(`Refund request - ${name} - ${p.payment_ref}`);
+    const body = encodeURIComponent(`Hello,\n\nPlease refund my ${name}, bought on ${fmt(p.bought_at)} (order ${p.payment_ref}).\nAccount email: ${session.user.email}\n\nThank you.`);
     return `<li>${name}, bought ${fmt(p.bought_at)}: <strong>${esc(state)}</strong>
       ${inRefundWindow ? ` · <a href="mailto:${SUPPORT}?subject=${subject}&body=${body}">Ask for a refund</a> <span class="muted small">(14-day money-back guarantee, no reason needed)</span>` : ""}</li>`;
   }).join("");
@@ -45,7 +45,7 @@ async function render() {
     <p><button type="button" class="link" id="acc-export">Download all my data (JSON file)</button></p>
     <h3>Delete my account</h3>
     <p class="muted small">This deletes your account, all your documents and everything you typed, at once. It cannot be undone.
-      Purchase records stay for 7 years because tax law requires it, but they are no longer linked to you. Paddle, which took your payment, keeps its own records.</p>
+      Purchase records stay for 7 years because tax law requires it, but they are no longer linked to you. Link, the Stripe service that took your payment, keeps its own records.</p>
     <label for="acc-confirm">Type DELETE to confirm</label>
     <input id="acc-confirm" type="text" autocomplete="off" style="max-width:220px">
     <button type="button" class="primary" id="acc-delete" style="background:#b00020">Delete my account</button>
