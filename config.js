@@ -18,4 +18,4 @@ export const PRICES = {
 // Cloudflare Turnstile (sign-up bot check). The site key is public by design.
 // Leave empty until the Turnstile widget exists; the page then skips the check.
 // The secret key is never here: it is pasted into Supabase (Authentication, Attack Protection).
-export const TURNSTILE_SITE_KEY = "";
+export const TURNSTILE_SITE_KEY = "0x4AAAAAAHFxmnQTaaRWff0g";
