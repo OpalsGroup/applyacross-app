@@ -4,11 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>ApplyAcross — TEST build</title>
-<link rel="stylesheet" href="style.css?v=8">
+<title>ApplyAcross</title>
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
-<div class="test-banner" role="status">TEST ONLY — Stripe test mode, no real payments. Use invented people only, never a real CV.</div>
 
 <header class="top">
   <a class="brand" href="./">ApplyAcross</a>
@@ -26,17 +25,9 @@
     <form id="signin-form" class="card">
       <label for="email">Your email</label>
       <input id="email" type="email" autocomplete="email" required placeholder="you@example.com">
+      <div id="cf-turnstile" class="small"></div>
       <button type="submit">Send me a sign-in link</button>
       <p id="signin-msg" class="muted" aria-live="polite"></p>
-    </form>
-    <form id="pw-form" class="card">
-      <p class="muted small">Test build only: sign in with a password the owner set in Supabase (used while sign-in emails are limited to 2 an hour).</p>
-      <label for="pw-email">Email</label>
-      <input id="pw-email" type="email" autocomplete="username" required>
-      <label for="pw-pass">Password</label>
-      <input id="pw-pass" type="password" autocomplete="current-password" required style="width:100%;padding:.65rem .75rem;border:1px solid #d9dee7;border-radius:8px;font:inherit">
-      <button type="submit">Sign in with password</button>
-      <p id="pw-msg" class="muted" aria-live="polite"></p>
     </form>
   </section>
 
@@ -49,7 +40,7 @@
 
     <div class="card" id="buy-card">
       <h2>Products</h2>
-      <p class="muted small">Test mode: use the test card 4242 4242 4242 4242, any future expiry date, any 3-digit CVC. No real money moves.</p>
+      <p class="muted small">You pay once. Nothing renews by itself. The price includes any sales tax or VAT. Payment is taken by Link, a Stripe service.</p>
       <div class="grid" id="buy-grid"></div>
       <p id="buy-msg" class="small" aria-live="polite"></p>
     </div>
@@ -79,7 +70,6 @@
         <textarea id="w-history" rows="12" required placeholder="Jobs (title, employer, town, dates) and what you did in each; education; skills; languages. Or paste your old CV."></textarea>
         <label for="w-advert">The job advert (optional, helps us choose what to put first)</label>
         <textarea id="w-advert" rows="6" placeholder="Paste the job advert. We never copy skills or duties from it into your CV."></textarea>
-        <p class="small"><button type="button" id="w-sample" class="link">Fill in an invented test person (for testing)</button></p>
         <button type="submit" class="primary" id="w-go">Write my CV and cover letter</button>
         <p id="w-msg" class="small" aria-live="polite"></p>
       </form>
@@ -95,13 +85,12 @@
 </main>
 
 <footer class="foot muted">
-  ApplyAcross is a product of Opals Group Holdings LLC, Wyoming, United States. Test build — not for customers. Country guidance describes common practice, not law, and is not legal advice.
+  ApplyAcross is a product of Opals Group Holdings LLC, Wyoming, United States. Country guidance describes common practice, not law, and is not legal advice.
   <br><a href="https://applyacross.com/terms.html">Terms</a> · <a href="https://applyacross.com/refund.html">Refund policy</a> · <a href="https://applyacross.com/privacy.html">Privacy</a> · <a href="https://applyacross.com/#pricing">Prices</a> · <a href="mailto:contact@applyacross.com">contact@applyacross.com</a>
 </footer>
 
 <script type="module" src="app.js?v=11"></script>
-<script type="module" src="pw.js?v=8"></script>
-<script type="module" src="extras.js?v=8"></script>
-<script type="module" src="account.js?v=8"></script>
+<script type="module" src="extras.js?v=9"></script>
+<script type="module" src="account.js?v=9"></script>
 </body>
 </html>
