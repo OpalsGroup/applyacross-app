@@ -1,4 +1,4 @@
-// ApplyAcross — Stage 7: account page (TEST build)
+// ApplyAcross — Stage 7: account page 
 // Purchases with days left, refund request (by email for now, as the draft Terms say),
 // your documents with their deletion dates, download your data, delete one document,
 // and delete your whole account.
